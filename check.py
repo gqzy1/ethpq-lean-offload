@@ -94,7 +94,7 @@ def main():
                        str(td / 'Candidate.lean')]
         r = subprocess.run(compile_cmd, env=env, capture_output=True, text=True)
         if r.returncode != 0:
-            sys.stderr.write(r.stderr[-4000:])
+            sys.stderr.write((r.stdout+r.stderr)[-8000:])
             raise SystemExit('local compile failed')
         env2 = dict(env, LEAN_PATH=f"{td}:{env['LEAN_PATH']}")
         export_cmd = [toolchain_bin('leanexport'), 'Candidate', '--', target,
@@ -103,7 +103,7 @@ def main():
             r = subprocess.run(export_cmd, env=env2, stdout=out,
                                stderr=subprocess.PIPE, text=True)
         if r.returncode != 0:
-            sys.stderr.write(r.stderr[-4000:])
+            sys.stderr.write((r.stdout+r.stderr)[-8000:])
             raise SystemExit('leanexport failed')
         export_bytes=(td/'proof.ndjson').stat().st_size
         cand = ex.Export.read(td / 'proof.ndjson',
