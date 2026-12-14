@@ -1,7 +1,7 @@
 {
  "version": 2,
  "imports": [
-  "VCVio.Foundations",
+  "VCVio.OracleComp.Constructions.SampleableType.Basic",
   "Mathlib.Tactic",
   "Mathlib.Data.Fintype.EquivFin"
  ],
