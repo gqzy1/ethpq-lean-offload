@@ -5,7 +5,7 @@
   "Mathlib.Tactic",
   "Mathlib.Data.Fintype.EquivFin"
  ],
- "source": "namespace ProbeSupport\n\nopen Finset Polynomial\n\ntheorem result : MonadAttach.support ($ᵗ (Fin 32)) = Set.univ :=\n  support_uniformSample (Fin 32)\n\nend ProbeSupport\n",
+ "source": "namespace ProbeSupport\n\ntheorem result : support ($ᵗ (Fin 32)) = Set.univ :=\n  support_uniformSample (Fin 32)\n\nend ProbeSupport\n",
  "theorem": "ProbeSupport.result",
  "dependencies": []
 }
