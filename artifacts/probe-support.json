@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "imports": [
+  "VCVio.OracleComp.Constructions.SampleableType.Basic",
+  "Mathlib.Tactic",
+  "Mathlib.Data.Fintype.EquivFin"
+ ],
+ "source": "namespace ProbeSupport\n\nopen Finset Polynomial\n\ntheorem result : MonadAttach.support ($ᵗ (Fin 32)) = Set.univ :=\n  support_uniformSample (Fin 32)\n\nend ProbeSupport\n",
+ "theorem": "ProbeSupport.result",
+ "dependencies": []
+}
