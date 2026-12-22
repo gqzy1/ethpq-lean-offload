@@ -6,6 +6,11 @@ on:
         description: "Artifact JSON path in this repo"
         required: true
         type: string
+      mode:
+        description: "compile or canonical"
+        required: false
+        default: "compile"
+        type: string
 permissions:
   contents: read
 jobs:
@@ -36,6 +41,7 @@ jobs:
           lake exe cache get || true
           time lake build EthLib.Cryptography.Proofs.Hash.Keccak.BitsPermutation
       - name: Compile artifact source
+        if: inputs.mode == 'compile'
         env:
           ARTIFACT_PATH: ${{ inputs.artifact_path }}
         run: |
@@ -50,3 +56,21 @@ jobs:
           LEAN_PATHS=$(find EthLib/.lake -path '*/build/lib/lean' -type d | tr '\n' ':' | sed 's/:$//')
           echo "LEAN_PATH=$LEAN_PATHS"
           time env LEAN_PATH="$LEAN_PATHS" lean --trust=0 Candidate.lean
+      - name: Canonical size
+        if: inputs.mode == 'canonical'
+        env:
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+        run: |
+          git init -q pnp && cd pnp
+          git remote add origin https://github.com/MuncleUscles/pnp.fun.git
+          git fetch -q --depth 1 origin 89ed695652b57cce6ca75521db8d4b38dbdc7e40
+          git checkout -q FETCH_HEAD
+          cd ..
+          LEAN_PATHS=$(find EthLib/.lake -path '*/build/lib/lean' -type d | tr '\n' ':' | sed 's/:$//')
+          time env OFFLOAD_LEAN_PATH="$LEAN_PATHS" PNP_DIR="$PWD/pnp" python3 check.py "$ARTIFACT_PATH" --json | tee canonical-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keccak-check-report
+          path: canonical-report.json
+          if-no-files-found: ignore
