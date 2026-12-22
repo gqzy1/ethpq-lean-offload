@@ -1,0 +1,52 @@
+name: keccak-check
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_path:
+        description: "Artifact JSON path in this repo"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4.36.0 (elan)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Clone EthLib at keccak pin
+        run: |
+          git init -q EthLib && cd EthLib
+          git remote add origin https://github.com/ethereum/EthLib.git
+          git fetch -q --depth 1 origin 212d502f4cdecf59985e427a7c31e5a623be5416
+          git checkout -q FETCH_HEAD
+      - name: Cache Lake/Mathlib oleans
+        uses: actions/cache@v4
+        with:
+          path: EthLib/.lake
+          key: ethlib-keccak-${{ runner.os }}-212d502f
+          restore-keys: ethlib-keccak-${{ runner.os }}-
+      - name: Build EthLib keccak module
+        run: |
+          cd EthLib
+          lake exe cache get || true
+          time lake build EthLib.Cryptography.Proofs.Hash.Keccak.BitsPermutation
+      - name: Compile artifact source
+        env:
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+        run: |
+          python3 - << 'PY'
+          import json, os
+          a = json.load(open(os.environ['ARTIFACT_PATH']))
+          src = ''.join(f"import {i}\n" for i in a['imports']) + a['source']
+          src += f"\n#print axioms {a['theorem']}\n"
+          open('Candidate.lean', 'w').write(src)
+          print('source bytes', len(a['source']))
+          PY
+          LEAN_PATHS=$(find EthLib/.lake -path '*/build/lib/lean' -type d | tr '\n' ':' | sed 's/:$//')
+          echo "LEAN_PATH=$LEAN_PATHS"
+          time env LEAN_PATH="$LEAN_PATHS" lean --trust=0 Candidate.lean
