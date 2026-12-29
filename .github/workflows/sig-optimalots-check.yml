@@ -60,3 +60,14 @@ jobs:
           echo "=== COMPILE ARTIFACT ==="
           time lake env lean --trust=0 "$GITHUB_WORKSPACE/artifact-check.lean"
           echo "COMPILE_EXIT=0"
+      - name: Canonical size (pnp semantics render)
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          git init -q pnp && cd pnp
+          git remote add origin https://github.com/MuncleUscles/pnp.fun.git
+          git fetch -q --depth 1 origin 89ed695652b57cce6ca75521db8d4b38dbdc7e40
+          git checkout -q FETCH_HEAD
+          cd "$GITHUB_WORKSPACE"
+          LEAN_PATHS=$(find ots/formal/.lake -path '*/build/lib/lean' -type d | tr '\n' ':' | sed 's/:$//')
+          echo "LEAN_PATHS=$LEAN_PATHS"
+          OFFLOAD_LEAN_PATH="$LEAN_PATHS" PNP_DIR="$PWD/pnp" python3 check.py artifacts/sig-optimalots-pricing-size-20261229.json --json | tee canonical-report.json
