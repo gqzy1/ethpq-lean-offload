@@ -40,11 +40,9 @@ theorem blockCost_le (k : ℕ) : blockCost k ≤ 1 + k / 512 := by
 theorem encode_length (G : Graph) (A : Finset (Fin G.size))
     (x : G.Assignment) : (G.encode A x).length = G.revealBits A := by
   unfold Graph.encode Graph.revealBits
-  rw [List.length_flatMap]
-  rw [Finset.sum_filter]
-  apply Finset.sum_congr rfl
-  intro v _
-  by_cases hv : v ∈ A <;> simp [hv, toBits]
+  rw [List.length_flatMap,
+    ← List.sum_toFinset _ ((List.nodup_finRange _).filter _)]
+  simp [toBits]
 
 theorem result :
     ∀ (S : Scheme) (i : Fin numCuts) (x : S.graph.Assignment),
@@ -94,13 +92,13 @@ theorem result :
     | source => rw [hk] at h; exact absurd h (by simp [NodeKind.IsHash])
     | det ps hlt f hloc => rw [hk] at h; exact absurd h (by simp [NodeKind.IsHash])
     | hash p hlt hlen => rw [hlen]; rfl
+  have hk20 : S.graph.keygenCost ≤ 2 ^ 20 := S.keygen_le
   refine ⟨henc, ?_, ?_, S.root_not_mem i, hrootlen, ?_, hrecon,
-    S.keygen_le, ?_, hnode, ?_, ?_⟩
+    hk20, ?_, hnode, ?_, ?_⟩
   · rw [henc]; omega
   · unfold nonceBits maxSignatureBits at hreveal; omega
   · unfold Scheme.verifyCost; rw [hidx]
-  · unfold Scheme.verifyCost; rw [hidx]
-    have := S.keygen_le; omega
+  · unfold Scheme.verifyCost; rw [hidx]; omega
   · unfold Graph.keygenCost
     calc ∑ v, S.graph.nodeCost v
         ≤ ∑ _v : Fin S.graph.size, (1 + (∑ w, S.graph.len w) / 512) :=

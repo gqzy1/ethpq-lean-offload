@@ -30,7 +30,7 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$(cat ots/formal/lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Cache OptimalOTS lake oleans
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ots/formal/.lake
           key: ots-${{ runner.os }}-8b140a99-${{ hashFiles('ots/formal/lean-toolchain','ots/formal/lakefile.lean','ots/formal/lake-manifest.json') }}
@@ -44,6 +44,19 @@ jobs:
           cd ots/formal
           lake exe cache get || true
           time lake build OptimalOTS.Dag
+      - name: Save OptimalOTS lake cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ots/formal/.lake
+          key: ots-${{ runner.os }}-8b140a99-${{ hashFiles('ots/formal/lean-toolchain','ots/formal/lakefile.lean','ots/formal/lake-manifest.json') }}
+      - name: Compile artifact
+        env:
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cp "$ARTIFACT_PATH" "$GITHUB_WORKSPACE/artifact-check.lean"
+          cd ots/formal
           echo "=== COMPILE ARTIFACT ==="
           time lake env lean --trust=0 "$GITHUB_WORKSPACE/artifact-check.lean"
           echo "COMPILE_EXIT=0"
