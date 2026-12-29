@@ -62,7 +62,9 @@ jobs:
           echo "COMPILE_EXIT=0"
       - name: Canonical size (pnp semantics render)
         run: |
-          export PATH="$HOME/.elan/bin:$PATH"
+          set -o pipefail
+          export PATH="$HOME/.elan/toolchains/leanprover--lean4---v4.33.1/bin:$HOME/.elan/bin:$PATH"
+          lean --version; which lean leanexport
           git init -q pnp && cd pnp
           git remote add origin https://github.com/MuncleUscles/pnp.fun.git
           git fetch -q --depth 1 origin 89ed695652b57cce6ca75521db8d4b38dbdc7e40
