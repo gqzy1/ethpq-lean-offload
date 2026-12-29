@@ -64,12 +64,16 @@ jobs:
         run: |
           set -o pipefail
           export PATH="$HOME/.elan/toolchains/leanprover--lean4---v4.33.1/bin:$HOME/.elan/bin:$PATH"
-          lean --version; which lean leanexport
+          lean --version; which lean
           git init -q pnp && cd pnp
           git remote add origin https://github.com/MuncleUscles/pnp.fun.git
           git fetch -q --depth 1 origin 89ed695652b57cce6ca75521db8d4b38dbdc7e40
           git checkout -q FETCH_HEAD
           cd "$GITHUB_WORKSPACE"
+          git clone -q --depth 1 https://github.com/leanprover/leanexport.git
+          cd leanexport && echo "leanprover/lean4:v4.33.1" > lean-toolchain && lake build && cd "$GITHUB_WORKSPACE"
+          export PATH="$GITHUB_WORKSPACE/leanexport/.lake/build/bin:$PATH"
+          which leanexport
           LEAN_PATHS=$(find ots/formal/.lake -path '*/build/lib/lean' -type d | tr '\n' ':' | sed 's/:$//')
           echo "LEAN_PATHS=$LEAN_PATHS"
           OFFLOAD_LEAN_PATH="$LEAN_PATHS" PNP_DIR="$PWD/pnp" python3 check.py artifacts/sig-optimalots-pricing-size-20261229.json --json | tee canonical-report.json
