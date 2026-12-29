@@ -1,0 +1,49 @@
+name: sig-optimalots-check
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_path:
+        description: "Artifact .lean path in this repo"
+        required: false
+        default: "artifacts/sig-optimalots-pricing-size-20261229.lean"
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: sig-optimalots-check-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone OptimalOTS pinned (Sig policy stack)
+        run: |
+          git init -q ots && cd ots
+          git remote add origin https://github.com/leanEthereum/ots.golf-dev.git
+          git fetch -q --depth 1 origin 8b140a99afa5b3e0bc785ab202c7b0a9c1f7fe7c
+          git checkout -q FETCH_HEAD
+          cat formal/lean-toolchain
+      - name: Install elan (toolchain from OptimalOTS formal)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$(cat ots/formal/lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache OptimalOTS lake oleans
+        uses: actions/cache@v4
+        with:
+          path: ots/formal/.lake
+          key: ots-${{ runner.os }}-8b140a99-${{ hashFiles('ots/formal/lean-toolchain','ots/formal/lakefile.lean','ots/formal/lake-manifest.json') }}
+          restore-keys: ots-${{ runner.os }}-8b140a99-
+      - name: Build OptimalOTS.Dag + compile artifact
+        env:
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cp "$ARTIFACT_PATH" "$PWD/artifact-check.lean"
+          cd ots/formal
+          lake exe cache get || true
+          time lake build OptimalOTS.Dag
+          echo "=== COMPILE ARTIFACT ==="
+          time lake env lean --trust=0 "$GITHUB_WORKSPACE/artifact-check.lean"
+          echo "COMPILE_EXIT=0"
