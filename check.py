@@ -112,8 +112,8 @@ def main():
             # only the meta version stamp differs. Rewrite stamp so pnp
             # semantics render (version-agnostic) can run; graph unchanged.
             lines=(td/'proof.ndjson').read_bytes().split(b'\n',1)
-            meta=json.loads(lines[0]); print('export meta lean', meta.get('lean'))
-            meta['lean']['version']='4.36.0'
+            meta=json.loads(lines[0]); print('export meta', meta)
+            meta['meta']['lean']['version']='4.36.0'
             (td/'proof.ndjson').write_bytes(json.dumps(meta).encode()+b'\n'+lines[1])
         cand = ex.Export.read(td / 'proof.ndjson',
                               max_export=ex.V7_MAX_EXPORT, max_nodes=ex.V7_MAX_NODES)
