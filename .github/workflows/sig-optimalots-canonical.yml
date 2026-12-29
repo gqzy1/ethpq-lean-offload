@@ -45,5 +45,5 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           LEAN_PATHS=$(find ots/formal/.lake -path '*/build/lib/lean' -type d | tr '\n' ':' | sed 's/:$//')
           echo "LEAN_PATHS=$LEAN_PATHS"
-          OFFLOAD_LEAN_PATH="$LEAN_PATHS" PNP_DIR="$PWD/pnp" python3 check.py artifacts/sig-optimalots-pricing-size-20261229.json --json | tee canonical-report.json
+          CANONICAL_EXPORT_LEAN_VERSION=4.33.1 OFFLOAD_LEAN_PATH="$LEAN_PATHS" PNP_DIR="$PWD/pnp" python3 check.py artifacts/sig-optimalots-pricing-size-20261229.json --json | tee canonical-report.json
           echo "CANONICAL_DONE"

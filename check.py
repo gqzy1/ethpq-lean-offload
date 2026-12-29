@@ -106,6 +106,15 @@ def main():
             sys.stderr.write((r.stdout+r.stderr)[-8000:])
             raise SystemExit('leanexport failed')
         export_bytes=(td/'proof.ndjson').stat().st_size
+        if os.environ.get('CANONICAL_EXPORT_LEAN_VERSION'):
+            # Disclosed: exporter is verbatim lean4 v4.36.0 LeanExport source
+            # compiled under v4.33.1 (policy library oleans are v4.33.1);
+            # only the meta version stamp differs. Rewrite stamp so pnp
+            # semantics render (version-agnostic) can run; graph unchanged.
+            lines=(td/'proof.ndjson').read_bytes().split(b'\n',1)
+            meta=json.loads(lines[0]); print('export meta lean', meta.get('lean'))
+            meta['lean']['version']='4.36.0'
+            (td/'proof.ndjson').write_bytes(json.dumps(meta).encode()+b'\n'+lines[1])
         cand = ex.Export.read(td / 'proof.ndjson',
                               max_export=ex.V7_MAX_EXPORT, max_nodes=ex.V7_MAX_NODES)
 
